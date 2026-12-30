@@ -1,0 +1,193 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* HabitFuel Botanical Fresh & Warm Ivory Palette */
+  --color-hf-canvas: #F6F7F2;
+  --color-hf-surface: #FFFFFF;
+  --color-hf-subtle: #F8F9F5;
+  --color-hf-border: #E8ECE3;
+  --color-hf-green: #6F9E3C;
+  --color-hf-green-hover: #5E8930;
+  --color-hf-green-soft: #EDF5E3;
+  --color-hf-green-ink: #4E7725;
+  --color-hf-ink: #181A17;
+  --color-hf-muted: #787E73;
+
+  /* Semantic Domain Accents */
+  --color-hf-water: #2D9CDB;
+  --color-hf-water-deep: #1D75B8;
+  --color-hf-protein: #E6A23C;
+  --color-hf-carbs: #6F9E3C;
+  --color-hf-fat: #EF6C57;
+  --color-hf-flame: #F59E0B;
+  --color-hf-success: #6F9E3C;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, h5 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #D7DDD0;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #BAC4AE;
+  }
+  .dark ::-webkit-scrollbar-thumb {
+    background: #2B3227;
+  }
+  .dark ::-webkit-scrollbar-thumb:hover {
+    background: #3B4635;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.hf-card-surface {
+  background-color: #ffffff;
+  border: 1px solid #e8ece3;
+  box-shadow: 0 6px 20px rgba(24, 28, 20, 0.035);
+}
+
+.dark .hf-card-surface {
+  background-color: #1c2119;
+  border: 1px solid #2b3227;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+@keyframes hfShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.hf-skeleton {
+  background: linear-gradient(90deg, #E8ECE3 25%, #F2F5EE 50%, #E8ECE3 75%);
+  background-size: 200% 100%;
+  animation: hfShimmer 1.3s ease-in-out infinite;
+}
+
+.dark .hf-skeleton {
+  background: linear-gradient(90deg, #1C2119 25%, #262E22 50%, #1C2119 75%);
+  background-size: 200% 100%;
+}
+
+@keyframes hfCheckPop {
+  0% { transform: scale(0.75); opacity: 0.5; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.hf-check-pop {
+  animation: hfCheckPop 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes hfWaveDrift {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes hfWaveBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+.hf-wave-svg {
+  animation: hfWaveDrift 6.5s linear infinite;
+}
+
+.hf-wave-svg-slow {
+  animation: hfWaveDrift 10s linear infinite reverse;
+}
+
+.hf-wave-bob {
+  animation: hfWaveBob 3.6s ease-in-out infinite;
+}
+
+@keyframes hfWaterDropFall {
+  0% {
+    transform: translate(-50%, 0px) scale(0.75, 1.1);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  82% {
+    transform: translate(-50%, var(--drop-distance, 140px)) scale(0.95, 1.25);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, calc(var(--drop-distance, 140px) + 10px)) scale(1.3, 0.55);
+    opacity: 0;
+  }
+}
+
+.hf-water-drop {
+  animation: hfWaterDropFall 640ms cubic-bezier(0.42, 0, 0.85, 0.85) forwards;
+}
+
+@keyframes hfWaterSplashRipple {
+  0% {
+    transform: translate(-50%, 50%) scale(0.25);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, 50%) scale(2.1);
+    opacity: 0;
+  }
+}
+
+.hf-water-splash {
+  animation: hfWaterSplashRipple 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes hfBubbleRise {
+  0% {
+    transform: translateY(0px) scale(0.7);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-72px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.hf-water-bubble {
+  animation: hfBubbleRise 2.4s ease-out infinite;
+}

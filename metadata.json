@@ -1,0 +1,6 @@
+{
+  "name": "HabitFuel",
+  "description": "All-in-one daily habit tracker, gym nutrition planner, diet tracker, workout logger, and hydration monitor with native Kotlin Android architecture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

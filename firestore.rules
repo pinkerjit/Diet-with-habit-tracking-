@@ -1,0 +1,246 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable primitive helpers
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidFitnessGoal(goal) {
+      return goal in [
+        'muscle_gain',
+        'fat_loss',
+        'maintenance',
+        'general_fitness',
+        'healthy_eating',
+        'endurance'
+      ];
+    }
+
+    function isValidPhotoUrl(data) {
+      return !('photoURL' in data) || (
+        data.photoURL is string &&
+        data.photoURL.size() > 0 &&
+        data.photoURL.size() <= 500 &&
+        data.photoURL.matches('^https://.+')
+      );
+    }
+
+    // Validation Blueprint synced verbatim with firebase-blueprint.json
+    function isValidUserAccount(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'fitnessGoal',
+          'weightKg',
+          'heightCm',
+          'age',
+          'waterTargetMl',
+          'dailyCalorieTarget',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'fitnessGoal',
+          'weightKg',
+          'heightCm',
+          'age',
+          'waterTargetMl',
+          'dailyCalorieTarget',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 80 &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 160 &&
+        data.email == request.auth.token.email &&
+        isValidPhotoUrl(data) &&
+        isValidFitnessGoal(data.fitnessGoal) &&
+        data.weightKg is number &&
+        data.weightKg >= 30 &&
+        data.weightKg <= 300 &&
+        data.heightCm is number &&
+        data.heightCm >= 110 &&
+        data.heightCm <= 240 &&
+        data.age is number &&
+        data.age >= 13 &&
+        data.age <= 110 &&
+        data.waterTargetMl is number &&
+        data.waterTargetMl >= 500 &&
+        data.waterTargetMl <= 10000 &&
+        data.dailyCalorieTarget is number &&
+        data.dailyCalorieTarget >= 1000 &&
+        data.dailyCalorieTarget <= 10000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriptionConfig(data) {
+      return data.keys().hasAll([
+          'productId',
+          'monthlyBasePlanId',
+          'yearlyBasePlanId',
+          'freeMaxCustomHabits',
+          'freeMaxReminders',
+          'enabledPremiumFeatures',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'productId',
+          'monthlyBasePlanId',
+          'yearlyBasePlanId',
+          'freeMaxCustomHabits',
+          'freeMaxReminders',
+          'enabledPremiumFeatures',
+          'updatedAt'
+        ]) &&
+        data.productId is string &&
+        data.productId.size() >= 3 &&
+        data.productId.size() <= 100 &&
+        data.productId.matches('^[a-z0-9_\\.\\-]+$') &&
+        data.monthlyBasePlanId is string &&
+        data.monthlyBasePlanId.size() >= 2 &&
+        data.monthlyBasePlanId.size() <= 64 &&
+        data.monthlyBasePlanId.matches('^[a-z0-9_\\-]+$') &&
+        data.yearlyBasePlanId is string &&
+        data.yearlyBasePlanId.size() >= 2 &&
+        data.yearlyBasePlanId.size() <= 64 &&
+        data.yearlyBasePlanId.matches('^[a-z0-9_\\-]+$') &&
+        data.freeMaxCustomHabits is number &&
+        data.freeMaxCustomHabits >= 1 &&
+        data.freeMaxCustomHabits <= 50 &&
+        data.freeMaxReminders is number &&
+        data.freeMaxReminders >= 1 &&
+        data.freeMaxReminders <= 50 &&
+        data.enabledPremiumFeatures is list &&
+        data.enabledPremiumFeatures.size() <= 20 &&
+        (data.enabledPremiumFeatures.size() == 0 || data.enabledPremiumFeatures[0] is string) &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      // Strictly owner-only read; never allow listing to protect PII (email)
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'email',
+            'photoURL',
+            'fitnessGoal',
+            'weightKg',
+            'heightCm',
+            'age',
+            'waterTargetMl',
+            'dailyCalorieTarget',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn() &&
+        isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId);
+    }
+
+    // Verified subscription entitlements: clients can NEVER write or self-grant Premium.
+    // Written exclusively by the trusted Google Play verification backend.
+    match /subscriptions/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Admin-managed Play Billing product IDs and feature entitlements
+    match /subscriptionConfig/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if false;
+
+      allow create: if isAdmin() &&
+        isValidId(configId) &&
+        isValidSubscriptionConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(configId) &&
+        isValidSubscriptionConfig(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'productId',
+          'monthlyBasePlanId',
+          'yearlyBasePlanId',
+          'freeMaxCustomHabits',
+          'freeMaxReminders',
+          'enabledPremiumFeatures',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // Protected admin registry: never writable from client SDKs
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,216 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated Google user profile and synced wellness targets stored per owner UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication UID matching the document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name shown in the HabitFuel greeting and profile.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email address (PII, strictly owner-only).",
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional HTTPS Google profile picture URL (never base64 data).",
+          "maxLength": 500,
+          "pattern": "^https://.+"
+        },
+        "fitnessGoal": {
+          "type": "string",
+          "description": "Selected HabitFuel fitness objective.",
+          "enum": [
+            "muscle_gain",
+            "fat_loss",
+            "maintenance",
+            "general_fitness",
+            "healthy_eating",
+            "endurance"
+          ]
+        },
+        "weightKg": {
+          "type": "number",
+          "description": "Body weight in kilograms (30 to 300)."
+        },
+        "heightCm": {
+          "type": "number",
+          "description": "Height in centimeters (110 to 240)."
+        },
+        "age": {
+          "type": "number",
+          "description": "Age in years (13 to 110)."
+        },
+        "waterTargetMl": {
+          "type": "number",
+          "description": "Daily hydration target in milliliters (500 to 10000)."
+        },
+        "dailyCalorieTarget": {
+          "type": "number",
+          "description": "Daily calorie target (1000 to 10000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp created at first sign-in."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated whenever the profile changes."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "fitnessGoal",
+        "weightKg",
+        "heightCm",
+        "age",
+        "waterTargetMl",
+        "dailyCalorieTarget",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SubscriptionEntitlement": {
+      "title": "SubscriptionEntitlement",
+      "description": "Server-authoritative Google Play subscription record. Written exclusively by the trusted verification backend.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productId": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[a-z0-9_\\.\\-]+$"
+        },
+        "basePlanId": {
+          "type": "string",
+          "enum": ["monthly", "yearly"]
+        },
+        "purchaseTokenRef": {
+          "type": "string",
+          "description": "One-way HMAC-SHA256 hash of the Play purchase token (never raw token).",
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "active",
+            "canceled",
+            "grace_period",
+            "on_hold",
+            "paused",
+            "expired",
+            "revoked",
+            "refunded"
+          ]
+        },
+        "purchaseDateMs": { "type": "number" },
+        "expirationTimeMs": { "type": "number" },
+        "nextRenewalTimeMs": { "type": "number" },
+        "autoRenewEnabled": { "type": "boolean" },
+        "verifiedAtMs": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "productId",
+        "basePlanId",
+        "purchaseTokenRef",
+        "status",
+        "purchaseDateMs",
+        "autoRenewEnabled",
+        "verifiedAtMs",
+        "updatedAt"
+      ]
+    },
+    "SubscriptionConfig": {
+      "title": "SubscriptionConfig",
+      "description": "Admin-managed Google Play product IDs and feature entitlement flags.",
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[a-z0-9_\\.\\-]+$"
+        },
+        "monthlyBasePlanId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "yearlyBasePlanId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "freeMaxCustomHabits": { "type": "number" },
+        "freeMaxReminders": { "type": "number" },
+        "enabledPremiumFeatures": {
+          "type": "array",
+          "description": "Bounded allowlist of enabled premium feature keys."
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "productId",
+        "monthlyBasePlanId",
+        "yearlyBasePlanId",
+        "freeMaxCustomHabits",
+        "freeMaxReminders",
+        "enabledPremiumFeatures",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Read-only admin registry managed out-of-band via Firebase Console/Admin SDK.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private owner-only user account profile and synced fitness targets."
+    },
+    "/subscriptions/{userId}": {
+      "schema": { "$ref": "#/entities/SubscriptionEntitlement" },
+      "description": "Server-verified subscription entitlements; readable by owner or admin, writable strictly by backend."
+    },
+    "/subscriptionConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SubscriptionConfig" },
+      "description": "Product ID and feature entitlement config; readable by signed-in users, writable strictly by admins."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Protected administrator lookup documents; never writable from client SDKs."
+    }
+  }
+}
